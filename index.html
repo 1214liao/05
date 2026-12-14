@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LUMIÈRE ATELIER · 純白料理實驗室 | 互動烹飪模擬</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      user-select: none;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(204, 251, 241, 0.7) 0%, transparent 45%),
+        radial-gradient(circle at 88% 85%, rgba(224, 242, 254, 0.75) 0%, transparent 45%);
+    }
+
+    .font-serif-tc {
+      font-family: 'Noto Serif TC', serif;
+    }
+
+    /* 純白淺色玻璃擬態面板 (Light Glassmorphism) */
+    .white-glass-panel {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 18px 40px -15px rgba(15, 23, 42, 0.06), 0 4px 12px -2px rgba(15, 23, 42, 0.03);
+    }
+
+    /* 純白卡拉拉大理石中島台 */
+    .white-marble-counter {
+      background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%);
+      border: 1px solid #e2e8f0;
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 1), 0 20px 45px -15px rgba(15, 23, 42, 0.08);
+    }
+
+    /* 純白冷藏與器具抽屜按鈕 */
+    .drawer-btn {
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .drawer-btn:hover {
+      border-color: #14b8a6;
+      transform: translateY(-2px);
+      background: #ffffff;
+      box-shadow: 0 8px 18px -4px rgba(13, 148, 136, 0.12);
+    }
+
+    .drawer-btn.active-drawer {
+      border-color: #0d9488;
+      background: linear-gradient(180deg, #f0fdfa 0%, #ccfbf1 100%);
+      box-shadow: 0 6px 16px rgba(13, 148, 136, 0.16);
+    }
+
+    /* 白晶玻璃 IH 感應電磁爐面 */
+    .white-induction-hob {
+      background: radial-gradient(circle at 50% 50%, #ffffff 0%, #e2e8f0 100%);
+      border: 2px solid #cbd5e1;
+      box-shadow: inset 0 2px 12px rgba(15, 23, 42, 0.06), 0 10px 25px -8px rgba(15, 23, 42, 0.1);
+    }
+
+    @keyframes inductionRing {
+      0%, 100% { opacity: 0.65; transform: scale(0.97); }
+      50% { opacity: 1; transform: scale(1.04); }
+    }
+
+    .induction-glow {
+      animation: inductionRing 1.2s infinite ease-in-out;
+    }
+
+    /* 香氣微粒上升動畫 */
+    @keyframes aromaFloat {
+      0% { transform: translateY(0) scale(0.85); opacity: 0; }
+      45% { opacity: 0.85; }
+      100% { transform: translateY(-30px) scale(1.3); opacity: 0; }
+    }
+
+    .aroma-particle {
+      animation: aromaFloat 1.8s infinite ease-out;
+    }
+
+    /* 純白擺盤區點陣墊 */
+    .plating-mat {
+      background-color: #ffffff;
+      background-image:
+        radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 14px 14px;
+    }
+
+    /* 淺色自訂滑桿 */
+    input[type="range"].light-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"].light-slider::-webkit-slider-runnable-track {
+      height: 5px;
+      border-radius: 999px;
+      background: #cbd5e1;
+    }
+
+    input[type="range"].light-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 999px;
+      background: #0d9488;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(13, 148, 136, 0.45);
+      margin-top: -5px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- 頂部純白玻璃導覽列 -->
+  <header class="w-full border-b border-slate-200/80 bg-white/85 backdrop-blur-md sticky top-0 z-30 px-4 sm:px-8 py-3">
+    <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- 品牌識別 -->
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center shadow-md shadow-teal-500/20 text-white font-black">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/>
+            <line x1="6" y1="17" x2="18" y2="17"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="font-serif-tc text-lg sm:text-xl font-black tracking-wider text-slate-900">LUMIÈRE ATELIER</h1>
+            <span class="text-xs font-bold tracking-widest uppercase px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">
+              純白料理實驗室
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500">北歐極簡餐飲工藝與溫控模擬系統 · Pure White Culinary Studio</p>
+        </div>
+      </div>
+
+      <!-- 音訊與模擬倍率控制區 -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button id="btn-bgm" onclick="toggleBGM()" class="px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-xs font-bold text-slate-700 transition flex items-center gap-1.5">
+          <span>🎹</span>
+          <span id="bgm-label">晨光鋼琴：關</span>
+        </button>
+        <button id="btn-sfx" onclick="toggleSFX()" class="px-3.5 py-1.5 rounded-full bg-teal-50 border border-teal-200 text-xs font-bold text-teal-700 transition flex items-center gap-1.5">
+          <span>🔊</span>
+          <span id="sfx-label">煎炙音效：開</span>
+        </button>
+        <div class="hidden sm:flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-full px-3.5 py-1.5">
+          <span class="text-[11px] font-semibold text-slate-500">時間流速</span>
+          <input id="speed-slider" type="range" min="1" max="5" value="2" oninput="updateGameSpeed(this.value)" class="light-slider w-20" />
+          <span id="speed-display" class="text-xs font-extrabold text-teal-600 min-w-[36px]">× 2</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主工作區：左任務導航 (4 欄) ＋ 右純白大理石中島 (8 欄) -->
+  <main class="max-w-[1440px] w-full mx-auto px-4 sm:px-8 py-6 flex-1">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- 左側欄：主廚菜單與即時遙測 (4 欄) -->
+      <aside class="lg:col-span-4 space-y-4 order-2 lg:order-1">
+
+        <!-- 菜單選擇器 -->
+        <div class="white-glass-panel rounded-3xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-[10px] font-extrabold tracking-widest text-teal-600 uppercase">CHEF'S TASTING MENU</span>
+            <span id="mission-progress-badge" class="text-xs font-bold text-slate-400">COURSE 01 / 03</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 mb-4">
+            <button onclick="selectDish(0)" id="tab-dish-0" class="p-2.5 rounded-2xl border-2 border-teal-500 bg-teal-50/80 text-center transition">
+              <div class="text-xl mb-0.5">🥔</div>
+              <div class="text-[11px] font-black text-teal-800">風琴烤薯</div>
+            </button>
+            <button onclick="selectDish(1)" id="tab-dish-1" class="p-2.5 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-center transition">
+              <div class="text-xl mb-0.5">🧀</div>
+              <div class="text-[11px] font-bold text-slate-600">焗烤起司薯</div>
+            </button>
+            <button onclick="selectDish(2)" id="tab-dish-2" class="p-2.5 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-center transition">
+              <div class="text-xl mb-0.5">🥓</div>
+              <div class="text-[11px] font-bold text-slate-600">培根烤馬鈴薯</div>
+            </button>
+          </div>
+
+          <!-- 當前料理目標簡介 -->
+          <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 flex items-center gap-3.5 mb-4">
+            <div id="mission-card-emoji" class="w-12 h-12 rounded-2xl bg-white border border-teal-200 shadow-sm flex items-center justify-center text-2xl shrink-0">
+              🥔
+            </div>
+            <div>
+              <h2 id="mission-card-title" class="font-serif-tc text-base font-black text-slate-900">迷迭香奶油風琴烤馬鈴薯</h2>
+              <p id="mission-card-en" class="text-[11px] text-teal-700 font-medium mt-0.5">Hasselback Roasted Potatoes · 目標熟度 85%</p>
+            </div>
+          </div>
+
+          <!-- 標準工序檢核表 -->
+          <ol id="mission-steps-list" class="space-y-2.5 text-xs"></ol>
+        </div>
+
+        <!-- 廚房儀表數據：計時、核心油溫條、失誤警示 -->
+        <div class="white-glass-panel rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2 text-slate-600 font-bold">
+              <span>⏱️ 烹調歷時</span>
+              <span id="cooking-timer-text" class="text-slate-900 font-black text-sm">0 秒</span>
+            </div>
+            <div class="flex items-center gap-2 text-slate-600 font-bold">
+              <span>⚡ 操作失誤</span>
+              <span id="violation-count-text" class="text-rose-600 font-black text-sm">0 次</span>
+            </div>
+          </div>
+
+          <!-- 即時鍋面溫度視覺條 -->
+          <div>
+            <div class="flex justify-between text-[11px] font-bold mb-1">
+              <span class="text-slate-500">鍋面感應溫度</span>
+              <span id="temp-readout-text" class="text-teal-700">25°C（室溫待機）</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+              <div id="temp-progress-bar" class="h-full bg-gradient-to-r from-sky-400 via-teal-500 to-amber-500 transition-all duration-300" style="width: 10%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 行政主廚提示卡 -->
+        <div class="rounded-2xl bg-teal-50/90 border border-teal-200 p-4 flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-white border border-teal-200 shadow-sm flex items-center justify-center text-lg shrink-0">
+            👩‍🍳
+          </div>
+          <div>
+            <div class="text-[11px] font-black tracking-wider text-teal-700 uppercase">CHEF'S NOTE</div>
+            <p id="chef-tip-text" class="text-xs text-slate-700 leading-relaxed mt-0.5">
+              打開上方「冷藏食材庫」與「主廚器具架」，先將煎鍋放上中央白晶感應爐。
+            </p>
+          </div>
+        </div>
+
+        <!-- 出餐按鈕 -->
+        <button id="btn-submit-dish" onclick="submitDish()" disabled class="w-full py-4 rounded-2xl bg-slate-200 text-slate-400 font-black text-sm tracking-wider transition flex items-center justify-center gap-2 cursor-not-allowed">
+          <span>🛎️</span>
+          <span>SERVICE · 呈交主廚評鑑</span>
+        </button>
+
+      </aside>
+
+      <!-- 右側主舞台：開放式純白大理石中島 (8 欄) -->
+      <section class="lg:col-span-8 space-y-4 order-1 lg:order-2">
+
+        <!-- 關卡頂部標題與重置 -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div id="level-badge" class="text-[11px] font-extrabold tracking-widest text-teal-600 uppercase">
+              COURSE 01 · CRISPY HASSELBACK
+            </div>
+            <h2 id="dish-main-title" class="font-serif-tc text-2xl sm:text-3xl font-black text-slate-900 mt-0.5">
+              迷迭香奶油風琴烤馬鈴薯 🥔
+            </h2>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <!-- 手機版時間流速顯示 -->
+            <div class="flex sm:hidden items-center gap-1.5 bg-white border border-slate-200 rounded-full px-3 py-1.5">
+              <span class="text-[11px] text-teal-600 font-bold" id="speed-display-mobile">×2</span>
+              <input type="range" min="1" max="5" value="2" oninput="updateGameSpeed(this.value)" class="light-slider w-16" />
+            </div>
+            <button onclick="resetCurrentDish()" class="px-4 py-2 rounded-full bg-white hover:bg-slate-50 border border-slate-200 shadow-sm text-xs font-bold text-slate-700 transition flex items-center gap-1.5 active:scale-95">
+              <span>↻</span>
+              <span>重置料理台</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 純白卡拉拉大理石主操作台 -->
+        <div class="white-marble-counter rounded-3xl p-4 sm:p-6">
+
+          <!-- 四大分類儲藏庫 -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+            <button onclick="openCabinet('ingredients')" id="cab-ingredients" class="drawer-btn rounded-2xl p-3 flex items-center gap-3 text-left">
+              <span class="text-2xl">🥔</span>
+              <div>
+                <div class="text-xs sm:text-sm font-black text-slate-900">馬鈴薯產區庫</div>
+                <div class="text-[10px] text-slate-400 font-semibold">POTATOES</div>
+              </div>
+            </button>
+
+            <button onclick="openCabinet('seasonings')" id="cab-seasonings" class="drawer-btn rounded-2xl p-3 flex items-center gap-3 text-left">
+              <span class="text-2xl">🧪</span>
+              <div>
+                <div class="text-xs sm:text-sm font-black text-slate-900">精選佐料架</div>
+                <div class="text-[10px] text-slate-400 font-semibold">INFUSIONS</div>
+              </div>
+            </button>
+
+            <button onclick="openCabinet('tools')" id="cab-tools" class="drawer-btn rounded-2xl p-3 flex items-center gap-3 text-left">
+              <span class="text-2xl">🍳</span>
+              <div>
+                <div class="text-xs sm:text-sm font-black text-slate-900">烤盤器具架</div>
+                <div class="text-[10px] text-slate-400 font-semibold">BAKEWARE</div>
+              </div>
+            </button>
+
+            <button onclick="openCabinet('plates')" id="cab-plates" class="drawer-btn rounded-2xl p-3 flex items-center gap-3 text-left">
+              <span class="text-2xl">🍽️</span>
+              <div>
+                <div class="text-xs sm:text-sm font-black text-slate-900">手工瓷盤櫃</div>
+                <div class="text-[10px] text-slate-400 font-semibold">TABLEWARE</div>
+              </div>
+            </button>
+          </div>
+
+          <!-- 展開式食材與器具挑選抽屜 -->
+          <div id="cabinet-drawer" class="hidden mb-4 p-3.5 rounded-2xl bg-white/95 border border-teal-200 shadow-sm">
+            <div class="flex items-center justify-between mb-2.5">
+              <span id="drawer-title" class="text-xs font-extrabold tracking-wider text-teal-700">挑選項目</span>
+              <button onclick="closeCabinet()" class="text-xs font-bold text-slate-500 hover:text-slate-800 px-2.5 py-0.5 rounded-full bg-slate-100">
+                ✕ 關閉抽屜
+              </button>
+            </div>
+            <div id="drawer-items" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+          </div>
+
+          <!-- 中央雙層烹飪與擺盤工作區 -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+
+            <!-- 左側：純白備料托盤區 (4 欄) -->
+            <div class="md:col-span-4 rounded-2xl bg-white/90 border border-slate-200/90 p-3.5 flex flex-col justify-between min-h-[280px] shadow-sm">
+              <div>
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                  <span class="text-xs font-black text-slate-800">🔪 白瓷備料盤</span>
+                  <span id="prep-count-text" class="text-[11px] font-bold text-teal-600">0 項已備</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1.5">
+                  點擊已備物品即可上架至爐面或加入鍋中。
+                </p>
+
+                <div id="prep-items-container" class="mt-3 flex flex-wrap gap-2 content-start min-h-[145px]">
+                  <div class="w-full text-center text-xs text-slate-400 py-10">
+                    備料盤目前為空，請從上方開啟儲藏庫拿取材料。
+                  </div>
+                </div>
+              </div>
+
+              <button onclick="clearPrep()" class="w-full py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/70 border border-slate-200 text-[11px] font-bold text-slate-600 transition">
+                清空備料盤
+              </button>
+            </div>
+
+            <!-- 中央：白晶玻璃 IH 感應爐與鐵板鍋具 (5 欄) -->
+            <div class="md:col-span-5 flex flex-col items-center justify-between">
+              <div id="stove-pad" onclick="handleStoveClick()" class="white-induction-hob w-full flex-1 min-h-[220px] rounded-3xl relative flex flex-col items-center justify-center p-4 cursor-pointer group">
+                <!-- 電磁爐感應圈刻度 -->
+                <div class="w-36 h-36 rounded-full border border-teal-500/25 flex items-center justify-center pointer-events-none">
+                  <div class="w-24 h-24 rounded-full border border-dashed border-teal-500/30"></div>
+                </div>
+
+                <!-- 加熱暖橘紅外線光環 -->
+                <div id="burner-flame" class="hidden absolute w-40 h-40 rounded-full pointer-events-none induction-glow" style="background: radial-gradient(circle, rgba(249,115,22,0.35) 0%, rgba(239,68,68,0.18) 55%, transparent 75%);"></div>
+
+                <!-- 鍋具本體視覺 -->
+                <div id="pan-on-stove" class="hidden absolute inset-0 flex flex-col items-center justify-center z-10">
+                  <!-- 香氣微粒 -->
+                  <div id="pan-steam" class="hidden absolute top-3 flex gap-3 pointer-events-none">
+                    <span class="aroma-particle text-sm">♨️</span>
+                    <span class="aroma-particle text-xs" style="animation-delay: 0.6s;">✨</span>
+                  </div>
+
+                  <div class="relative w-36 h-32 flex items-center justify-center">
+                    <svg class="w-full h-full drop-shadow-lg" viewBox="0 0 150 130">
+                      <!-- 淺木色鍋柄 -->
+                      <rect x="112" y="59" width="34" height="10" rx="5" fill="#d97706" stroke="#b45309" stroke-width="1"/>
+                      <!-- 白陶瓷不沾煎鍋 -->
+                      <circle cx="66" cy="64" r="50" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
+                      <circle cx="66" cy="64" r="43" fill="#ffffff"/>
+                      <!-- 融化奶油/油脂光澤 -->
+                      <circle id="pan-oil-layer" cx="66" cy="64" r="34" fill="#fde047" fill-opacity="0" class="transition-opacity duration-500"/>
+                    </svg>
+
+                    <!-- 鍋內動態食材 -->
+                    <div id="pan-food-visual" class="absolute inset-0 pr-4 flex items-center justify-center pointer-events-none"></div>
+                  </div>
+
+                  <div id="pan-status-badge" class="px-3 py-0.5 rounded-full bg-white/95 border border-slate-200 shadow-sm text-[11px] font-bold text-slate-700">
+                    25°C · 白瓷烤煎盤待命
+                  </div>
+                </div>
+
+                <div id="empty-stove-text" class="absolute bottom-3 text-[10px] font-bold tracking-widest text-slate-400 uppercase">
+                  ROASTING ZONE · 點擊放置白瓷烤煎盤
+                </div>
+              </div>
+
+              <!-- 四段數位火力觸控條 -->
+              <div class="w-full bg-white rounded-2xl border border-slate-200 p-2.5 mt-3 shadow-sm">
+                <div class="flex items-center justify-between text-[10px] font-bold text-slate-500 mb-1.5 px-1">
+                  <span>🔥 數位火力段位 POWER</span>
+                  <span id="heat-watts-label" class="text-teal-600">0W · OFF</span>
+                </div>
+                <div class="grid grid-cols-4 gap-1.5">
+                  <button onclick="setHeat(0)" id="heat-btn-0" class="py-1.5 rounded-xl text-xs font-black bg-teal-600 text-white transition">關火</button>
+                  <button onclick="setHeat(1)" id="heat-btn-1" class="py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-600 transition">文火</button>
+                  <button onclick="setHeat(2)" id="heat-btn-2" class="py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-600 transition">中火</button>
+                  <button onclick="setHeat(3)" id="heat-btn-3" class="py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-600 transition">炙燒</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 右側：純白擺盤出餐台 (3 欄) -->
+            <div class="md:col-span-3 rounded-2xl bg-white/90 border border-slate-200/90 p-3.5 flex flex-col justify-between min-h-[280px] shadow-sm">
+              <div class="text-center border-b border-slate-100 pb-2">
+                <span class="text-xs font-black text-teal-700 tracking-wider">✨ PASS · 擺盤出餐區</span>
+              </div>
+
+              <div id="serving-slot" onclick="handleServingClick()" class="plating-mat flex-1 my-3 rounded-2xl border-2 border-dashed border-slate-300 hover:border-teal-500 flex flex-col items-center justify-center p-3 text-center cursor-pointer transition">
+                <div id="serving-empty-ui" class="flex flex-col items-center">
+                  <div class="w-11 h-11 rounded-full border border-dashed border-slate-400 flex items-center justify-center text-slate-500 text-lg mb-2">
+                    +
+                  </div>
+                  <p class="text-[11px] font-bold text-slate-600">點擊取出手工白瓷盤</p>
+                </div>
+
+                <div id="serving-plate-ui" class="hidden flex-col items-center">
+                  <div class="w-24 h-24 rounded-full bg-gradient-to-b from-white to-slate-100 border-4 border-teal-200 shadow-md flex flex-col items-center justify-center">
+                    <span id="served-dish-emoji" class="text-3xl">🍽️</span>
+                    <span id="served-dish-tag" class="text-[9px] font-black text-slate-700 mt-0.5">白瓷盤已溫熱</span>
+                  </div>
+                  <p id="serving-action-hint" class="text-[11px] font-bold text-teal-700 mt-2.5">
+                    熟度達標後點擊盛盤
+                  </p>
+                </div>
+              </div>
+
+              <div id="stove-hint-banner" class="text-center text-[10px] font-semibold text-slate-500">
+                先備妥鍋具與油脂再行加熱
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- 頁尾資訊 -->
+  <footer class="w-full border-t border-slate-200 bg-white/70 py-3.5 px-4 text-center text-[11px] text-slate-400">
+    LUMIÈRE ATELIER · 純白料理實驗室 | 互動式餐飲火候模擬系統
+  </footer>
+
+  <!-- 純白星級評鑑彈窗 -->
+  <div id="score-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-6 text-center">
+      <div id="modal-medal" class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-teal-50 border border-teal-200 text-4xl mb-3">
+        🌟
+      </div>
+      <div class="text-[10px] font-extrabold tracking-widest text-teal-600 uppercase">CULINARY CRITIC REVIEW</div>
+      <h3 id="modal-dish-name" class="font-serif-tc text-xl font-black text-slate-900 mt-1">料理評鑑報告</h3>
+
+      <div class="my-4 py-3.5 px-4 rounded-2xl bg-slate-50 border border-slate-200">
+        <div class="text-xs text-slate-500 font-semibold">主廚綜合評分</div>
+        <div class="text-4xl font-black text-teal-600 mt-1"><span id="modal-score-num">98</span> <span class="text-sm text-slate-400">PTS</span></div>
+        <div id="modal-rank-badge" class="inline-block mt-2 px-3 py-0.5 rounded-full bg-teal-600 text-white text-xs font-black">
+          三星主廚推薦
+        </div>
+      </div>
+
+      <div id="modal-feedback-list" class="text-left space-y-2 text-xs text-slate-700 bg-slate-50 rounded-2xl p-3.5 border border-slate-200 mb-5"></div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="closeScoreModal(); resetCurrentDish();" class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700 transition">
+          ↻ 重新精進火候
+        </button>
+        <button onclick="nextDish()" class="py-3 rounded-xl bg-teal-600 hover:bg-teal-500 text-xs font-black text-white shadow-md shadow-teal-600/20 transition">
+          下一道菜色 ➔
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 輕量提示浮標 -->
+  <div id="toast-box" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300">
+    <div id="toast-msg" class="px-5 py-2.5 rounded-full bg-slate-900 text-white text-xs font-bold shadow-xl">
+      提示訊息
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 純白料理實驗室三道「烤馬鈴薯」主廚菜單
+    // ==========================================
+    const DISHES = [
+      {
+        id: 0,
+        level: "COURSE 01 · CRISPY HASSELBACK",
+        title: "迷迭香奶油風琴烤馬鈴薯 🥔",
+        emoji: "🥔",
+        missionTitle: "迷迭香奶油風琴烤馬鈴薯",
+        missionEn: "Hasselback Roasted Potatoes",
+        mainIngredient: "hasselback_potato",
+        steps: [
+          "取出白瓷烤煎盤並放置於中央感應烤爐",
+          "放入無鹽發酵奶油融化潤底",
+          "開啟中火或炙燒檔預熱至 140°C 以上",
+          "放入切花風琴馬鈴薯煎烤至外皮金黃酥脆",
+          "撒上法國海鹽與新鮮迷迭香增添香氣",
+          "備妥純白手工瓷盤並點擊出餐區盛盤"
+        ]
+      },
+      {
+        id: 1,
+        level: "COURSE 02 · GRATIN MELT",
+        title: "法式雙倍起司焗烤馬鈴薯 🧀",
+        emoji: "🧀",
+        missionTitle: "法式雙倍起司焗烤馬鈴薯",
+        missionEn: "Cheesy Gratin Baked Potato",
+        mainIngredient: "cheese_potato",
+        steps: [
+          "取出白瓷烤煎盤放置於感應烤爐上",
+          "加入無鹽發酵奶油潤滑盤底",
+          "設定中火溫和預熱烤盤",
+          "放入切塊金黃馬鈴薯佐雙倍起司慢烤",
+          "加入法國海鹽提味至起司牽絲微焦",
+          "備好手工白瓷盤並將焗烤馬鈴薯盛盤"
+        ]
+      },
+      {
+        id: 2,
+        level: "COURSE 03 · LOADED BAKED POTATO",
+        title: "焦香培根酸奶油烤馬鈴薯 🥓",
+        emoji: "🥓",
+        missionTitle: "焦香培根酸奶油烤馬鈴薯",
+        missionEn: "Loaded Bacon & Herb Baked Potato",
+        mainIngredient: "bacon_potato",
+        steps: [
+          "取出白瓷烤煎盤並放上感應烤爐",
+          "加入無鹽發酵奶油建立香氣基底",
+          "開啟炙燒高火力將烤盤燒熱",
+          "放入帶皮整顆烤馬鈴薯與煙燻培根煎烤",
+          "加入迷迭香與海鹽烤至熟度 85% 以上",
+          "備妥純白手工瓷盤並將烤馬鈴薯盛盤出餐"
+        ]
+      }
+    ];
+
+    const CABINETS = {
+      ingredients: {
+        title: "馬鈴薯產區庫 · POTATOES",
+        items: [
+          { id: "hasselback_potato", name: "切花風琴馬鈴薯", emoji: "🥔", type: "ingredient" },
+          { id: "cheese_potato", name: "雙倍起司馬鈴薯塊", emoji: "🧀", type: "ingredient" },
+          { id: "bacon_potato", name: "煙燻培根帶皮烤薯", emoji: "🥓", type: "ingredient" }
+        ]
+      },
+      seasonings: {
+        title: "精選佐料架 · INFUSIONS",
+        items: [
+          { id: "butter", name: "無鹽發酵奶油", emoji: "🧈", type: "seasoning" },
+          { id: "sea_salt", name: "法國給宏德海鹽", emoji: "🧂", type: "seasoning" },
+          { id: "rosemary", name: "新鮮迷迭香枝", emoji: "🌿", type: "seasoning" }
+        ]
+      },
+      tools: {
+        title: "烤盤器具架 · BAKEWARE",
+        items: [
+          { id: "pan", name: "白瓷烤煎盤", emoji: "🍳", type: "tool" },
+          { id: "tongs", name: "主廚翻烤料理夾", emoji: "🥢", type: "tool" }
+        ]
+      },
+      plates: {
+        title: "手工瓷盤櫃 · TABLEWARE",
+        items: [
+          { id: "plate", name: "純白手工瓷盤", emoji: "🍽️", type: "plate" }
+        ]
+      }
+    };
+
+    // ==========================================
+    // 2. 狀態管理
+    // ==========================================
+    let state = {
+      currentDishIdx: 0,
+      gameSpeed: 2,
+      cookingSeconds: 0,
+      violations: 0,
+      prepList: [],
+      panOnStove: false,
+      plateReady: false,
+      heatLevel: 0, // 0:關火, 1:文火, 2:中火, 3:炙燒
+      panTemp: 25,
+      oilAdded: false,
+      seasoned: false,
+      foodInPan: null,
+      doneness: 0,
+      dishPlated: false
+    };
+
+    let simInterval = null;
+
+    // ==========================================
+    // 3. 晨光鋼琴與煎煮音效合成器 (Web Audio API)
+    // ==========================================
+    let audioCtx = null;
+    let bgmPlaying = false;
+    let sfxEnabled = true;
+    let bgmTimer = null;
+    let chordIdx = 0;
+
+    function initAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playNote(freq, dur = 0.4, type = 'sine', vol = 0.12) {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(vol, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.03);
+    }
+
+    function playSfx(kind) {
+      if (!sfxEnabled) return;
+      if (kind === 'click') playNote(640, 0.08, 'triangle', 0.12);
+      if (kind === 'sizzle') playNote(140 + Math.random() * 80, 0.22, 'sawtooth', 0.06);
+      if (kind === 'warn') {
+        playNote(210, 0.18, 'square', 0.1);
+        setTimeout(() => playNote(175, 0.22, 'square', 0.1), 130);
+      }
+      if (kind === 'success') {
+        playNote(587.33, 0.18, 'triangle', 0.16);
+        setTimeout(() => playNote(739.99, 0.18, 'triangle', 0.16), 120);
+        setTimeout(() => playNote(880.00, 0.35, 'triangle', 0.18), 240);
+      }
+    }
+
+    function toggleBGM() {
+      initAudio();
+      bgmPlaying = !bgmPlaying;
+      const label = document.getElementById('bgm-label');
+      if (bgmPlaying) {
+        label.textContent = "晨光鋼琴：開";
+        const chords = [
+          [261.63, 329.63, 392.00, 493.88],
+          [220.00, 261.63, 329.63, 392.00],
+          [174.61, 220.00, 261.63, 349.23],
+          [196.00, 246.94, 293.66, 392.00]
+        ];
+        bgmTimer = setInterval(() => {
+          if (!bgmPlaying) return;
+          const chord = chords[chordIdx % chords.length];
+          chord.forEach((f, idx) => {
+            setTimeout(() => playNote(f, 0.95, 'sine', 0.05), idx * 100);
+          });
+          chordIdx++;
+        }, 1250);
+      } else {
+        label.textContent = "晨光鋼琴：關";
+        clearInterval(bgmTimer);
+      }
+    }
+
+    function toggleSFX() {
+      sfxEnabled = !sfxEnabled;
+      document.getElementById('sfx-label').textContent = sfxEnabled ? "煎炙音效：開" : "煎炙音效：關";
+      if (sfxEnabled) playSfx('click');
+    }
+
+    // ==========================================
+    // 4. 互動邏輯
+    // ==========================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-msg').textContent = msg;
+      box.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add('opacity-0'), 2400);
+    }
+
+    function selectDish(idx) {
+      playSfx('click');
+      state.currentDishIdx = idx;
+      resetCurrentDish(true);
+    }
+
+    function resetCurrentDish(silent = false) {
+      if (!silent) playSfx('click');
+      const dish = DISHES[state.currentDishIdx];
+
+      state.cookingSeconds = 0;
+      state.violations = 0;
+      state.prepList = [];
+      state.panOnStove = false;
+      state.plateReady = false;
+      state.heatLevel = 0;
+      state.panTemp = 25;
+      state.oilAdded = false;
+      state.seasoned = false;
+      state.foodInPan = null;
+      state.doneness = 0;
+      state.dishPlated = false;
+
+      document.getElementById('level-badge').textContent = dish.level;
+      document.getElementById('dish-main-title').textContent = dish.title;
+      document.getElementById('mission-progress-badge').textContent = `COURSE 0${state.currentDishIdx + 1} / 03`;
+      document.getElementById('mission-card-emoji').textContent = dish.emoji;
+      document.getElementById('mission-card-title').textContent = dish.missionTitle;
+      document.getElementById('mission-card-en').textContent = `${dish.missionEn} · 目標熟度 85%`;
+
+      [0, 1, 2].forEach(i => {
+        const tab = document.getElementById(`tab-dish-${i}`);
+        if (i === state.currentDishIdx) {
+          tab.className = "p-2.5 rounded-2xl border-2 border-teal-500 bg-teal-50/80 text-center transition";
+          tab.querySelector('div:last-child').className = "text-[11px] font-black text-teal-800";
+        } else {
+          tab.className = "p-2.5 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-center transition";
+          tab.querySelector('div:last-child').className = "text-[11px] font-bold text-slate-600";
+        }
+      });
+
+      closeCabinet();
+      setHeat(0, true);
+      renderAll();
+    }
+
+    function openCabinet(key) {
+      playSfx('click');
+      document.querySelectorAll('.drawer-btn').forEach(el => el.classList.remove('active-drawer'));
+      document.getElementById(`cab-${key}`).classList.add('active-drawer');
+
+      const data = CABINETS[key];
+      document.getElementById('drawer-title').textContent = data.title;
+      document.getElementById('drawer-items').innerHTML = data.items.map(item => `
+        <button onclick="takeItem('${item.id}', '${item.name}', '${item.emoji}', '${item.type}')"
+          class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-400 text-left transition active:scale-95">
+          <span class="text-xl">${item.emoji}</span>
+          <span class="text-xs font-bold text-slate-800">${item.name}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('cabinet-drawer').classList.remove('hidden');
+    }
+
+    function closeCabinet() {
+      document.querySelectorAll('.drawer-btn').forEach(el => el.classList.remove('active-drawer'));
+      document.getElementById('cabinet-drawer').classList.add('hidden');
+    }
+
+    function takeItem(id, name, emoji, type) {
+      playSfx('click');
+      if (type === 'plate') {
+        state.plateReady = true;
+        showToast('純白手工瓷盤已溫熱並置於出餐區！');
+        renderAll();
+        return;
+      }
+
+      if (!state.prepList.some(i => i.id === id)) {
+        state.prepList.push({ id, name, emoji, type });
+        showToast(`已備妥「${name}」至白瓷備料盤`);
+      } else {
+        showToast(`「${name}」已在備料盤中，直接點擊即可使用！`);
+      }
+      renderAll();
+    }
+
+    function usePrepItem(id) {
+      const item = state.prepList.find(i => i.id === id);
+      if (!item) return;
+
+      if (id === 'pan') {
+        state.panOnStove = true;
+        playSfx('click');
+        showToast('白瓷烤煎盤已放上感應烤爐！');
+        renderAll();
+        return;
+      }
+
+      if (id === 'tongs') {
+        if (state.foodInPan && !state.dishPlated) {
+          state.doneness = Math.min(130, state.doneness + 15);
+          playSfx('sizzle');
+          showToast(`使用料理夾翻面烘烤馬鈴薯（目前熟度 ${Math.round(state.doneness)}%）`);
+        } else {
+          playSfx('click');
+          showToast('料理夾已就緒，馬鈴薯下盤後可點擊翻烤！');
+        }
+        renderAll();
+        return;
+      }
+
+      if (!state.panOnStove) {
+        state.violations++;
+        playSfx('warn');
+        showToast('⚠️ 操作失誤：請先將白瓷烤煎盤放上感應烤爐！');
+        renderAll();
+        return;
+      }
+
+      if (id === 'butter') {
+        state.oilAdded = true;
+        playSfx('sizzle');
+        showToast('無鹽發酵奶油已在烤盤中融化起泡！');
+      } else if (id === 'sea_salt' || id === 'rosemary') {
+        state.seasoned = true;
+        playSfx('click');
+        showToast(`已撒上「${item.name}」為烤馬鈴薯增添香氣！`);
+      } else if (item.type === 'ingredient') {
+        if (state.foodInPan) {
+          showToast('烤盤中已有馬鈴薯正在烘烤中！');
+          return;
+        }
+        if (!state.oilAdded) {
+          state.violations++;
+          playSfx('warn');
+          showToast('⚠️ 未放奶油潤盤直接乾烤，馬鈴薯外皮容易沾黏！');
+        } else if (state.panTemp < 95) {
+          state.violations++;
+          playSfx('warn');
+          showToast(`⚠️ 烤盤溫度僅 ${Math.round(state.panTemp)}°C，建議先開火預熱再放入馬鈴薯！`);
+        } else {
+          playSfx('sizzle');
+          showToast(`滋滋作響！「${item.name}」表皮開始金黃焦化！`);
+        }
+        state.foodInPan = id;
+        state.doneness = 18;
+      }
+
+      renderAll();
+    }
+
+    function clearPrep() {
+      playSfx('click');
+      state.prepList = [];
+      showToast('已清空備料盤');
+      renderAll();
+    }
+
+    function setHeat(level, silent = false) {
+      if (!silent) playSfx('click');
+      state.heatLevel = level;
+      const watts = ['0W · OFF', '600W · LOW', '1400W · MED', '2200W · SEAR'];
+      document.getElementById('heat-watts-label').textContent = watts[level];
+
+      [0, 1, 2, 3].forEach(i => {
+        const btn = document.getElementById(`heat-btn-${i}`);
+        if (i === level) {
+          btn.className = "py-1.5 rounded-xl text-xs font-black bg-teal-600 text-white shadow-sm transition";
+        } else {
+          btn.className = "py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-600 transition";
+        }
+      });
+
+      const flame = document.getElementById('burner-flame');
+      if (level === 0) {
+        flame.classList.add('hidden');
+      } else {
+        flame.classList.remove('hidden');
+        flame.style.transform = level === 1 ? 'scale(0.8)' : level === 2 ? 'scale(1.0)' : 'scale(1.2)';
+      }
+      renderAll();
+    }
+
+    function handleStoveClick() {
+      if (!state.panOnStove) {
+        if (state.prepList.some(i => i.id === 'pan')) {
+          usePrepItem('pan');
+        } else {
+          openCabinet('tools');
+          showToast('請從「烤盤器具架」拿取白瓷烤煎盤！');
+        }
+        return;
+      }
+
+      if (state.foodInPan && !state.dishPlated) {
+        state.doneness = Math.min(130, state.doneness + 12);
+        playSfx('sizzle');
+        showToast(`翻烤馬鈴薯中（熟度 ${Math.round(state.doneness)}%）`);
+        renderAll();
+      }
+    }
+
+    function handleServingClick() {
+      if (!state.plateReady) {
+        openCabinet('plates');
+        showToast('請先從「手工瓷盤櫃」取出純白手工瓷盤！');
+        return;
+      }
+      if (!state.foodInPan) {
+        showToast('烤盤中尚未烘烤馬鈴薯，無法擺盤！');
+        return;
+      }
+      if (state.doneness < 75) {
+        state.violations++;
+        playSfx('warn');
+        showToast(`⚠️ 馬鈴薯中心熟度僅 ${Math.round(state.doneness)}%，還不夠鬆軟綿密喔！`);
+        renderAll();
+        return;
+      }
+
+      state.dishPlated = true;
+      setHeat(0, true);
+      playSfx('success');
+      showToast('✨ 外酥內綿烤馬鈴薯擺盤完成！請點擊左側「SERVICE · 呈交主廚評鑑」');
+      renderAll();
+    }
+
+    function updateGameSpeed(val) {
+      state.gameSpeed = Number(val);
+      document.getElementById('speed-display').textContent = `× ${state.gameSpeed}`;
+      document.getElementById('speed-display-mobile').textContent = `×${state.gameSpeed}`;
+    }
+
+    // ==========================================
+    // 5. 即時熱傳導模擬迴圈
+    // ==========================================
+    function startSimLoop() {
+      if (simInterval) clearInterval(simInterval);
+      simInterval = setInterval(() => {
+        const dt = 0.25 * state.gameSpeed;
+
+        if (state.heatLevel > 0 || (state.foodInPan && !state.dishPlated)) {
+          state.cookingSeconds += dt;
+        }
+
+        const targetTemps = [25, 120, 175, 235];
+        const target = targetTemps[state.heatLevel];
+        if (state.panOnStove) {
+          state.panTemp += (target - state.panTemp) * 0.09 * state.gameSpeed;
+        } else {
+          state.panTemp = 25;
+        }
+
+        if (state.panOnStove && state.foodInPan && !state.dishPlated && state.panTemp > 85) {
+          state.doneness = Math.min(130, state.doneness + (state.panTemp / 155) * 4.5 * dt);
+        }
+
+        renderTelemetry();
+      }, 250);
+    }
+
+    function renderTelemetry() {
+      document.getElementById('cooking-timer-text').textContent = `${Math.floor(state.cookingSeconds)} 秒`;
+      document.getElementById('violation-count-text').textContent = `${state.violations} 次`;
+
+      const tempInt = Math.round(state.panTemp);
+      const pct = Math.min(100, Math.max(8, ((tempInt - 20) / 220) * 100));
+      document.getElementById('temp-progress-bar').style.width = `${pct}%`;
+      document.getElementById('temp-readout-text').textContent =
+        tempInt >= 140 ? `${tempInt}°C（梅納反應最佳區間）` : `${tempInt}°C`;
+
+      const panEl = document.getElementById('pan-on-stove');
+      const emptyText = document.getElementById('empty-stove-text');
+      const oilLayer = document.getElementById('pan-oil-layer');
+      const steamEl = document.getElementById('pan-steam');
+      const foodVisual = document.getElementById('pan-food-visual');
+      const badge = document.getElementById('pan-status-badge');
+
+      if (state.panOnStove) {
+        panEl.classList.remove('hidden');
+        emptyText.classList.add('hidden');
+        oilLayer.setAttribute('fill-opacity', state.oilAdded ? '0.65' : '0');
+
+        if (tempInt >= 115 && (state.oilAdded || state.foodInPan)) {
+          steamEl.classList.remove('hidden');
+        } else {
+          steamEl.classList.add('hidden');
+        }
+
+        const d = Math.round(state.doneness);
+        if (state.dishPlated) {
+          foodVisual.innerHTML = '';
+          badge.textContent = `${tempInt}°C · 已起鍋盛盤`;
+          badge.className = "px-3 py-0.5 rounded-full bg-emerald-50 border border-emerald-300 text-[11px] font-bold text-emerald-700";
+        } else if (state.foodInPan) {
+          const icons = { hasselback_potato: '🥔', cheese_potato: '🧀', bacon_potato: '🥓' };
+          const burnt = d > 112;
+          const ready = d >= 80 && !burnt;
+          foodVisual.innerHTML = `<span class="text-4xl ${burnt ? 'grayscale brightness-50' : ''} transition-all">${icons[state.foodInPan]}</span>`;
+          if (burnt) {
+            badge.textContent = `⚠️ 表皮烤焦 (${d}%) · 立即起鍋`;
+            badge.className = "px-3 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-[11px] font-bold text-rose-700";
+          } else if (ready) {
+            badge.textContent = `✨ 外酥內鬆 ${d}% · 點擊右側盛盤`;
+            badge.className = "px-3 py-0.5 rounded-full bg-teal-600 text-white text-[11px] font-black shadow-sm";
+          } else {
+            badge.textContent = `烘烤中 ${d}% · ${tempInt}°C`;
+            badge.className = "px-3 py-0.5 rounded-full bg-white border border-teal-300 text-[11px] font-bold text-teal-700";
+          }
+        } else {
+          foodVisual.innerHTML = '';
+          badge.textContent = `${tempInt}°C · ${state.oilAdded ? '奶油已融化' : '空盤預熱中'}`;
+          badge.className = "px-3 py-0.5 rounded-full bg-white/95 border border-slate-200 text-[11px] font-bold text-slate-700";
+        }
+      } else {
+        panEl.classList.add('hidden');
+        emptyText.classList.remove('hidden');
+      }
+
+      renderStepsAndTips();
+    }
+
+    function renderAll() {
+      const prepBox = document.getElementById('prep-items-container');
+      document.getElementById('prep-count-text').textContent = `${state.prepList.length} 項已備`;
+
+      if (state.prepList.length === 0) {
+        prepBox.innerHTML = `
+          <div class="w-full text-center text-xs text-slate-400 py-10">
+            備料盤目前為空，請從上方開啟儲藏庫拿取材料。
+          </div>
+        `;
+      } else {
+        prepBox.innerHTML = state.prepList.map(item => `
+          <button onclick="usePrepItem('${item.id}')"
+            class="px-3 py-2 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-400 flex items-center gap-2 text-xs font-bold text-slate-800 transition active:scale-95">
+            <span>${item.emoji}</span>
+            <span>${item.name}</span>
+          </button>
+        `).join('');
+      }
+
+      const emptyUi = document.getElementById('serving-empty-ui');
+      const plateUi = document.getElementById('serving-plate-ui');
+      const dish = DISHES[state.currentDishIdx];
+
+      if (state.plateReady) {
+        emptyUi.classList.add('hidden');
+        plateUi.classList.remove('hidden');
+        plateUi.classList.add('flex');
+        if (state.dishPlated) {
+          document.getElementById('served-dish-emoji').textContent = dish.emoji;
+          document.getElementById('served-dish-tag').textContent = "主廚擺盤完成";
+          document.getElementById('serving-action-hint').textContent = "✅ 已準備好呈交評鑑";
+        } else {
+          document.getElementById('served-dish-emoji').textContent = "🍽️";
+          document.getElementById('served-dish-tag').textContent = "白瓷盤已溫熱";
+          document.getElementById('serving-action-hint').textContent = state.foodInPan ? "點擊此處起鍋盛盤" : "等待鍋內料理完成";
+        }
+      } else {
+        emptyUi.classList.remove('hidden');
+        plateUi.classList.add('hidden');
+        plateUi.classList.remove('flex');
+      }
+
+      const submitBtn = document.getElementById('btn-submit-dish');
+      if (state.dishPlated) {
+        submitBtn.disabled = false;
+        submitBtn.className = "w-full py-4 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:brightness-105 text-white font-black text-sm tracking-wider shadow-lg shadow-teal-600/20 transition flex items-center justify-center gap-2 cursor-pointer";
+      } else {
+        submitBtn.disabled = true;
+        submitBtn.className = "w-full py-4 rounded-2xl bg-slate-200 text-slate-400 font-black text-sm tracking-wider transition flex items-center justify-center gap-2 cursor-not-allowed";
+      }
+
+      renderTelemetry();
+    }
+
+    function renderStepsAndTips() {
+      const dish = DISHES[state.currentDishIdx];
+      const doneFlags = [
+        state.panOnStove,
+        state.oilAdded,
+        state.heatLevel > 0 || state.panTemp >= 95,
+        state.foodInPan !== null,
+        state.doneness >= 80 && state.seasoned,
+        state.plateReady && state.dishPlated
+      ];
+      const currentIdx = doneFlags.findIndex(v => !v);
+
+      document.getElementById('mission-steps-list').innerHTML = dish.steps.map((step, idx) => {
+        const isDone = doneFlags[idx];
+        const isCurr = idx === currentIdx;
+        return `
+          <li class="flex items-start gap-2.5">
+            <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${
+              isDone ? 'bg-teal-600 text-white' :
+              isCurr ? 'bg-teal-50 border border-teal-500 text-teal-700' :
+              'bg-slate-100 text-slate-400'
+            }">${isDone ? '✓' : idx + 1}</span>
+            <span class="${
+              isDone ? 'text-slate-400 line-through' :
+              isCurr ? 'text-slate-900 font-bold' :
+              'text-slate-500'
+            }">${step}</span>
+          </li>
+        `;
+      }).join('');
+
+      const tip = document.getElementById('chef-tip-text');
+      const banner = document.getElementById('stove-hint-banner');
+      if (!state.panOnStove) {
+        tip.textContent = "打開上方「馬鈴薯產區庫」與「烤盤器具架」，先將白瓷烤煎盤放上中央感應烤爐。";
+        banner.textContent = "第一步：從烤盤器具架拿取白瓷烤煎盤";
+      } else if (!state.oilAdded) {
+        tip.textContent = "開啟「精選佐料架」放入無鹽發酵奶油，讓馬鈴薯外皮烤出金黃奶香。";
+        banner.textContent = "第二步：加入無鹽發酵奶油潤盤";
+      } else if (state.heatLevel === 0 && !state.foodInPan) {
+        tip.textContent = "設定數位火力段位（建議中火或炙燒），讓烤盤升溫至 140°C 以上。";
+        banner.textContent = "第三步：開啟感應烤爐火力預熱";
+      } else if (!state.foodInPan) {
+        tip.textContent = `目前烤盤溫度 ${Math.round(state.panTemp)}°C，點擊備料盤中的馬鈴薯下盤烘烤！`;
+        banner.textContent = "第四步：將馬鈴薯放入預熱好的烤煎盤";
+      } else if (!state.dishPlated) {
+        tip.textContent = "別忘了撒上法國海鹽或迷迭香提味！熟度達 80%~105% 時點擊右側白瓷盤區出爐。";
+        banner.textContent = `烘烤熟度 ${Math.round(state.doneness)}% · 達 80% 即可盛盤`;
+      } else {
+        tip.textContent = "烤馬鈴薯金黃酥香、內裡綿密！請按下左側「SERVICE · 呈交主廚評鑑」查看分數。";
+        banner.textContent = "已完成擺盤，隨時可呈交出餐";
+      }
+    }
+
+    // ==========================================
+    // 6. 美食評鑑結算
+    // ==========================================
+    function submitDish() {
+      if (!state.dishPlated) return;
+      playSfx('success');
+
+      const dish = DISHES[state.currentDishIdx];
+      let score = 100;
+      const notes = [];
+
+      if (state.foodInPan !== dish.mainIngredient) {
+        score -= 25;
+        notes.push("⚠️ 選用的馬鈴薯品項與本道菜單不符（-25 分）");
+      } else {
+        notes.push("✅ 馬鈴薯品種與切法完全符合主廚標準");
+      }
+
+      if (!state.seasoned) {
+        score -= 10;
+        notes.push("⚠️ 缺少海鹽或迷迭香提味，香氣層次略顯單薄（-10 分）");
+      } else {
+        notes.push("✅ 海鹽與迷迭香比例恰到好處，奶香與草本氣息迷人");
+      }
+
+      const d = Math.round(state.doneness);
+      if (d >= 80 && d <= 105) {
+        notes.push(`✅ 核心熟度完美（${d}%），外皮金黃酥脆、內裡鬆軟綿密`);
+      } else if (d > 105) {
+        score -= 18;
+        notes.push(`⚠️ 烘烤過久導致表皮焦苦（熟度 ${d}%，-18 分）`);
+      } else {
+        score -= 15;
+        notes.push(`⚠️ 出爐稍早，馬鈴薯中心尚未完全鬆軟（${d}%，-15 分）`);
+      }
+    }
+
+    // ==========================================
+    // 6. 美食評鑑結算
+    // ==========================================
+    function submitDish() {
+      if (!state.dishPlated) return;
+      playSfx('success');
+
+      const dish = DISHES[state.currentDishIdx];
+      let score = 100;
+      const notes = [];
+
+      if (state.foodInPan !== dish.mainIngredient) {
+        score -= 25;
+        notes.push("⚠️ 選用的主食材與本道菜單不符（-25 分）");
+      } else {
+        notes.push("✅ 主食材新鮮度與選品完全符合主廚標準");
+      }
+
+      if (!state.seasoned) {
+        score -= 10;
+        notes.push("⚠️ 缺少海鹽或迷迭香提味，風味層次略顯單薄（-10 分）");
+      } else {
+        notes.push("✅ 海鹽與香草比例恰到好處，香氣迷人");
+      }
+
+      const d = Math.round(state.doneness);
+      if (d >= 80 && d <= 105) {
+        notes.push(`✅ 核心熟度完美（${d}%），表面呈現誘人梅納反應金黃色澤`);
+      } else if (d > 105) {
+        score -= 18;
+        notes.push(`⚠️ 煎製過久導致邊緣焦苦（熟度 ${d}%，-18 分）`);
+      } else {
+        score -= 15;
+        notes.push(`⚠️ 起鍋稍早，中心熟度不足（${d}%，-15 分）`);
+      }
+
+      if (state.violations > 0) {
+        const pen = state.violations * 8;
+        score -= pen;
+        notes.push(`⚠️ 烹調過程出現 ${state.violations} 次操作失誤（-${pen} 分）`);
+      } else {
+        notes.push("✅ 廚房衛生與溫控流程零失誤（SOP 100%）");
+      }
+
+      score = Math.max(40, Math.min(100, score));
+      document.getElementById('modal-dish-name').textContent = dish.missionTitle;
+      document.getElementById('modal-score-num').textContent = score;
+
+      const badge = document.getElementById('modal-rank-badge');
+      const medal = document.getElementById('modal-medal');
+      if (score >= 92) {
+        badge.textContent = "★★★ 米其林三星主廚水準";
+        medal.textContent = "🌟";
+      } else if (score >= 78) {
+        badge.textContent = "★★ 精緻料理主廚水準";
+        medal.textContent = "🥂";
+      } else {
+        badge.textContent = "★ 實習副主廚（仍需精進火候）";
+        medal.textContent = "🔥";
+      }
+
+      document.getElementById('modal-feedback-list').innerHTML = notes.map(n => `<div>${n}</div>`).join('');
+      document.getElementById('score-modal').classList.remove('hidden');
+    }
+
+    function closeScoreModal() {
+      document.getElementById('score-modal').classList.add('hidden');
+    }
+
+    function nextDish() {
+      closeScoreModal();
+      selectDish((state.currentDishIdx + 1) % DISHES.length);
+    }
+
+    window.onload = function () {
+      resetCurrentDish(true);
+      startSimLoop();
+    };
+  </script>
+</body>
+</html>
